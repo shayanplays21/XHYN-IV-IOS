@@ -43,10 +43,10 @@ else()
 endif()
 
 # Disable vcpkg for msdf-atlas-gen on console/Android cross-compile builds
-if (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ps4" OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "switch" OR ANDROID)
+if (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ps4" OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "switch" OR ANDROID OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ios" OR CMAKE_SYSTEM_NAME STREQUAL "iOS")
     set(MSDF_ATLAS_USE_VCPKG OFF)
     set(MSDFGEN_USE_VCPKG OFF)
-    # Build Freetype from source for console/Android platforms
+    # Build Freetype from source for console/Android/iOS cross-compiles
     include(FetchContent)
     FetchContent_Declare(
         freetype
@@ -69,7 +69,7 @@ endif()
 
 add_subdirectory("${LIBERTY_RECOMP_THIRDPARTY_ROOT}/msdf-atlas-gen")
 # NFD (native file dialogs) — desktop only, consoles/Android use embedded assets or picker
-if (NOT (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ps4" OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "switch" OR ANDROID))
+if (NOT (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ps4" OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "switch" OR ANDROID OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ios" OR CMAKE_SYSTEM_NAME STREQUAL "iOS"))
     add_subdirectory("${LIBERTY_RECOMP_THIRDPARTY_ROOT}/nativefiledialog-extended")
 endif()
 add_subdirectory("${LIBERTY_RECOMP_THIRDPARTY_ROOT}/o1heap")
@@ -82,7 +82,7 @@ if (NOT LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "switch")
     add_subdirectory("${LIBERTY_RECOMP_THIRDPARTY_ROOT}/plume")
 endif()
 # ffmpeg-core downloads prebuilt binaries — only available for desktop platforms
-if (NOT (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ps4" OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "switch" OR ANDROID))
+if (NOT (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ps4" OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "switch" OR ANDROID OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ios" OR CMAKE_SYSTEM_NAME STREQUAL "iOS"))
     add_subdirectory("${LIBERTY_RECOMP_THIRDPARTY_ROOT}/ffmpeg-core")
 endif()
 
@@ -91,7 +91,7 @@ if (APPLE)
 endif()
 
 # GameNetworkingSockets for P2P multiplayer (desktop only — consoles/Android use raw-socket fallback)
-if (NOT (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ps4" OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "switch" OR ANDROID))
+if (NOT (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ps4" OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "switch" OR ANDROID OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ios" OR CMAKE_SYSTEM_NAME STREQUAL "iOS"))
     set(BUILD_STATIC_LIB ON CACHE BOOL "" FORCE)
     set(BUILD_SHARED_LIB OFF CACHE BOOL "" FORCE)
     set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
