@@ -108,13 +108,12 @@ endif()
 if(NOT LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "desktop")
     message(STATUS "Embedded game path: ${LIBERTY_RECOMP_EMBEDDED_GAME_PATH}")
 
-    if((LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "android" AND LIBERTY_RECOMP_ANDROID_RUNTIME_ASSETS)
-       OR (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ios" AND LIBERTY_RECOMP_IOS_RUNTIME_ASSETS))
+    if(LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "android" AND LIBERTY_RECOMP_ANDROID_RUNTIME_ASSETS)
         message(STATUS
-            "Android: LIBERTY_RECOMP_ANDROID_RUNTIME_ASSETS=ON — skipping build-time\n"
-            "         game-file validation. The Activity's folder-picker flow is\n"
-            "         expected to hand the path to the native runtime via\n"
-            "         Java_com_libertyrecomp_LibertySDLActivity_nativeSetGameRoot.")
+            "Android runtime assets enabled — skipping build-time game-file validation.")
+    elseif(LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ios" AND LIBERTY_RECOMP_IOS_RUNTIME_ASSETS)
+        message(STATUS
+            "iOS runtime assets enabled — the app will read user-supplied files from Documents/game.")
     else()
         if(NOT EXISTS "${LIBERTY_RECOMP_EMBEDDED_GAME_PATH}")
             message(FATAL_ERROR
