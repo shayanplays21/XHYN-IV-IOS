@@ -10,6 +10,7 @@ if(GIT_FOUND)
             OUTPUT_STRIP_TRAILING_WHITESPACE)
 endif()
 set(MVK_GENERATED_INCLUDES ${CMAKE_CURRENT_BINARY_DIR}/Generated)
+file(MAKE_DIRECTORY "${MVK_GENERATED_INCLUDES}")
 file(WRITE ${MVK_GENERATED_INCLUDES}/mvkGitRevDerived.h "static const char* mvkRevString = \"${MVK_GIT_REV}\";")
 message(STATUS "MoltenVK revision: ${MVK_GIT_REV}")
 
