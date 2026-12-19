@@ -6,6 +6,8 @@
 
 #include "plume_apple.h"
 
+#include <cmath>
+
 namespace plume {
 
 RenderDeviceVendor getRenderDeviceVendor(uint64_t) {
