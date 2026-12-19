@@ -45,6 +45,8 @@ jobs:
         run: |
           cmake --preset ios-release \
             -DLIBERTY_RECOMP_IOS_RUNTIME_ASSETS=ON \
+            -DFREETYPE_ROOT="$(brew --prefix freetype)" \
+            -DCMAKE_PREFIX_PATH="$(brew --prefix freetype)" \
             -DLIBERTY_IOS_BUNDLE_IDENTIFIER=org.shayanplays21.libertyrecomp \
             -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO
 
