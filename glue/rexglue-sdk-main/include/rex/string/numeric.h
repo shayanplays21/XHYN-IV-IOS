@@ -11,6 +11,7 @@
 #pragma once
 
 #include <charconv>
+#include <cstdlib>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -133,13 +134,29 @@ inline T fpfs(const std::string_view value, bool force_hex) {
     }
     std::memcpy(&result, &pun, sizeof(PUN));
   } else {
+    // Floating-point std::from_chars is unavailable on iOS deployment
+    // targets below iOS 26. Use the C conversion routines on iOS; retain
+    // from_chars elsewhere for locale-independent parsing.
+#if REX_PLATFORM_IOS
+    const std::string terminated(range);
+    char* parse_end = nullptr;
+    if constexpr (std::is_same_v<T, float>) {
+      result = std::strtof(terminated.c_str(), &parse_end);
+    } else {
+      result = std::strtod(terminated.c_str(), &parse_end);
+    }
+    if (parse_end != terminated.c_str() + terminated.size()) {
+      assert_always();
+      return T();
+    }
+#else
     auto [p, error] = std::from_chars(range.data(), range.data() + range.size(), result,
                                       std::chars_format::general);
-    // TODO(gibbed): do something more with errors?
     if (error != std::errc()) {
       assert_always();
       return T();
     }
+#endif
     if (is_negative) {
       result = -result;
     }
@@ -253,12 +270,23 @@ inline vec128_t from_string<vec128_t>(const std::string_view value, bool force_h
         assert_always();
         return vec128_t();
       }
+#if REX_PLATFORM_IOS
+      const std::string remaining(p, end);
+      char* parse_end = nullptr;
+      v.f32[i] = std::strtof(remaining.c_str(), &parse_end);
+      if (parse_end == remaining.c_str()) {
+        assert_always();
+        return vec128_t();
+      }
+      p += static_cast<size_t>(parse_end - remaining.c_str());
+#else
       auto result = std::from_chars(p, end, v.f32[i], std::chars_format::general);
       if (result.ec != std::errc()) {
         assert_always();
         return vec128_t();
       }
       p = result.ptr;
+#endif
     }
   }
   return v;
