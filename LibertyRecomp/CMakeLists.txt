@@ -1617,6 +1617,7 @@ if (APPLE)
         target_link_libraries(LibertyRecomp PRIVATE
             "-framework AVFoundation"
             "-framework UIKit"
+            "-framework MetalFX"
             "-framework CoreHaptics"
             "-framework GameController"
         )
