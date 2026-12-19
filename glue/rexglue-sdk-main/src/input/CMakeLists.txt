@@ -26,6 +26,6 @@ else()
 endif()
 
 target_link_libraries(rexinput PUBLIC rexcore rexui SDL3::SDL3)
-if(APPLE AND NOT IOS)
+if(APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     target_link_libraries(rexinput PUBLIC "-framework IOKit" "-framework CoreFoundation")
 endif()
