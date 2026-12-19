@@ -5,9 +5,13 @@ on:
   push:
     paths:
       - "CMakeLists.txt"
+      - "CMakePresets.json"
       - "LibertyRecomp/**"
       - "glue/**"
+      - "thirdparty/**"
+      - "cmake/**"
       - "toolchains/ios.cmake"
+      - "tools/setup_repo.py"
       - ".github/workflows/ios-build.yml"
 
 permissions:
