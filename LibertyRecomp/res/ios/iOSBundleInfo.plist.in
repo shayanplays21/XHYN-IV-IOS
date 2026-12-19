@@ -23,6 +23,12 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
 
+    <!-- Expose Documents in the iOS Files app for user-supplied game files. -->
+    <key>UIFileSharingEnabled</key>
+    <true/>
+    <key>LSSupportsOpeningDocumentsInPlace</key>
+    <true/>
+
     <key>CFBundleShortVersionString</key>
     <string>${MACOSX_BUNDLE_SHORT_VERSION_STRING}</string>
 
