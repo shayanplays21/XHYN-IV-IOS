@@ -8,6 +8,10 @@
 
 #include <rex/platform.h>
 
+#if REX_PLATFORM_IOS
+extern "C" const char* LIBERTY_IOS_GetDocumentsPath();
+#endif
+
 #if defined(__ANDROID__)
 #include <fcntl.h>
 #include <unistd.h>
@@ -111,7 +115,6 @@ static std::filesystem::path ResolveEmbeddedGameRoot()
 #elif REX_PLATFORM_IOS
     // User supplies the game files through the iOS Files app:
     // On My iPad/iPhone -> LibertyRecomp -> Documents -> game.
-    extern "C" const char* LIBERTY_IOS_GetDocumentsPath();
     const char* dp = LIBERTY_IOS_GetDocumentsPath();
     if (dp)
     {
