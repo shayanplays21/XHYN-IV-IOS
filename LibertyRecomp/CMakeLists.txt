@@ -1616,6 +1616,7 @@ if (APPLE)
     if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
         target_link_libraries(LibertyRecomp PRIVATE
             "-framework AVFoundation"
+            "-framework AVFAudio"
             "-framework UIKit"
             "-framework MetalFX"
             "-framework CoreHaptics"
