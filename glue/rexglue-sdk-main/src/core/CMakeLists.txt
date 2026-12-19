@@ -51,28 +51,47 @@ if(WIN32)
     target_compile_definitions(rexcore PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
 elseif(APPLE)
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
-        set(REXCORE_APPLE_FIBER fiber_ios.cpp)
+        # iOS shares Darwin/POSIX APIs, but the macOS virtual-memory
+        # implementation includes mach_vm.h, which the iPhoneOS SDK rejects.
+        # Use the portable POSIX memory and system implementations instead.
+        target_sources(rexcore PRIVATE
+            atomic_posix.cpp
+            clock_posix.cpp
+            dbg_posix.cpp
+            dynlib_posix.cpp
+            exception_handler_posix.cpp
+            filesystem_posix.cpp
+            fiber_ios.cpp
+            mapped_memory_mac.cpp
+            math_gcc.cpp
+            memory_posix.cpp
+            platform/console_posix.cpp
+            platform/env_posix.cpp
+            seh_posix.cpp
+            socket_posix.cpp
+            system_posix.cpp
+            threading_posix.cpp
+        )
     else()
-        set(REXCORE_APPLE_FIBER fiber_posix.cpp)
+        target_sources(rexcore PRIVATE
+            atomic_posix.cpp
+            clock_posix.cpp
+            dbg_mac.cpp
+            dynlib_posix.cpp
+            exception_handler_mac.cpp
+            filesystem_mac.cpp
+            fiber_posix.cpp
+            mapped_memory_mac.cpp
+            math_gcc.cpp
+            memory_mac.cpp
+            platform/console_posix.cpp
+            platform/env_posix.cpp
+            seh_posix.cpp
+            socket_posix.cpp
+            system_posix.cpp
+            threading_mac.cpp
+        )
     endif()
-    target_sources(rexcore PRIVATE
-        atomic_posix.cpp
-        clock_posix.cpp
-        dbg_mac.cpp
-        dynlib_posix.cpp
-        exception_handler_mac.cpp
-        filesystem_mac.cpp
-        ${REXCORE_APPLE_FIBER}
-        mapped_memory_mac.cpp
-        math_gcc.cpp
-        memory_mac.cpp
-        platform/console_posix.cpp
-        platform/env_posix.cpp
-        seh_posix.cpp
-        socket_posix.cpp
-        system_posix.cpp
-        threading_mac.cpp
-    )
 elseif(UNIX)
     if(ANDROID)
         set(REXCORE_POSIX_FIBER fiber_android.cpp)
