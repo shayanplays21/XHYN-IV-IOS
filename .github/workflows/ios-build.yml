@@ -36,7 +36,7 @@ jobs:
 
       - name: Install build tools
         run: |
-          brew install cmake ninja pkg-config
+          brew install cmake ninja pkg-config freetype
 
       - name: Prepare pinned dependencies
         run: python3 tools/setup_repo.py
