@@ -389,7 +389,7 @@ set(LIBERTY_RECOMP_UI_CXX_SOURCES
 # Installer wizard — desktop only (uses NFD file dialogs)
 if (NOT (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ps4"   OR CMAKE_SYSTEM_NAME STREQUAL "PS4" OR
          LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "switch" OR CMAKE_SYSTEM_NAME STREQUAL "Switch" OR
-         ANDROID))
+         ANDROID OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ios" OR CMAKE_SYSTEM_NAME STREQUAL "iOS"))
     list(APPEND LIBERTY_RECOMP_UI_CXX_SOURCES "ui/installer_wizard.cpp")
 endif()
 
@@ -426,7 +426,7 @@ endif()
 # update_checker requires CURL — only include when CURL is available
 if (NOT (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ps4"   OR CMAKE_SYSTEM_NAME STREQUAL "PS4" OR
          LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "switch" OR CMAKE_SYSTEM_NAME STREQUAL "Switch" OR
-         ANDROID))
+         ANDROID OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ios" OR CMAKE_SYSTEM_NAME STREQUAL "iOS"))
     list(APPEND LIBERTY_RECOMP_INSTALL_CXX_SOURCES "install/update_checker.cpp")
 endif()
 
@@ -622,8 +622,10 @@ elseif (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ios" OR CMAKE_SYSTEM_NAME STREQ
             "Pass -DLIBERTY_IOS_DEVELOPMENT_TEAM=<TEAM_ID> or use scripts/ios-setup.sh.")
     endif()
 
-    # Post-build: copy game payload into the app bundle at <Bundle>/game/
-    if (LIBERTY_RECOMP_EMBEDDED_GAME_PATH)
+    # Build-time payloads are copied only for embedded builds. Runtime-assets
+    # builds read Documents/game and must not package any local game payload.
+    if (LIBERTY_RECOMP_EMBEDDED_GAME_PATH
+       AND NOT LIBERTY_RECOMP_IOS_RUNTIME_ASSETS)
         add_custom_command(TARGET LibertyRecomp POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_directory
                 "${LIBERTY_RECOMP_EMBEDDED_GAME_PATH}"
@@ -1404,7 +1406,7 @@ endif()
 set(LIBERTY_RECOMP_HAS_CURL TRUE)
 if (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ps4"   OR CMAKE_SYSTEM_NAME STREQUAL "PS4" OR
     LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "switch" OR CMAKE_SYSTEM_NAME STREQUAL "Switch" OR
-    ANDROID)
+    ANDROID OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ios" OR CMAKE_SYSTEM_NAME STREQUAL "iOS")
     set(LIBERTY_RECOMP_HAS_CURL FALSE)
     message(STATUS "CURL: DISABLED — non-desktop build")
 else()
@@ -1418,7 +1420,7 @@ if (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ps4"   OR
     CMAKE_SYSTEM_NAME STREQUAL "PS4"                 OR
     LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "switch" OR
     CMAKE_SYSTEM_NAME STREQUAL "Switch"              OR
-    ANDROID)
+    ANDROID OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ios" OR CMAKE_SYSTEM_NAME STREQUAL "iOS")
     set(LIBERTY_RECOMP_HAS_GNS FALSE)
     message(STATUS "GameNetworkingSockets: DISABLED — non-desktop platform")
 else()
@@ -1431,7 +1433,9 @@ endif()
 # Android with LIBERTY_RECOMP_ANDROID_RUNTIME_ASSETS=ON is skipped — the user
 # picks the game folder at runtime via the SAF folder picker, so there is no
 # build-time payload to validate.
-if (LIBERTY_RECOMP_EMBEDDED_ASSETS AND NOT LIBERTY_RECOMP_ANDROID_RUNTIME_ASSETS)
+if (LIBERTY_RECOMP_EMBEDDED_ASSETS
+    AND NOT LIBERTY_RECOMP_ANDROID_RUNTIME_ASSETS
+    AND NOT (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ios" OR CMAKE_SYSTEM_NAME STREQUAL "iOS" AND LIBERTY_RECOMP_IOS_RUNTIME_ASSETS))
     if (NOT LIBERTY_RECOMP_EMBEDDED_GAME_PATH)
         message(FATAL_ERROR
             "LIBERTY_RECOMP_EMBEDDED_ASSETS is ON but "
@@ -1481,7 +1485,8 @@ endif()
 # Discord Rich Presence (desktop platforms only — PS4 uses sceNpActivity)
 if (NOT (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ps4" OR CMAKE_SYSTEM_NAME STREQUAL "PS4" OR
          LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ps5" OR CMAKE_SYSTEM_NAME STREQUAL "PS5" OR
-         LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "switch" OR CMAKE_SYSTEM_NAME STREQUAL "Switch"))
+         LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "switch" OR CMAKE_SYSTEM_NAME STREQUAL "Switch" OR
+         LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ios" OR CMAKE_SYSTEM_NAME STREQUAL "iOS"))
     find_package(discord-rpc CONFIG QUIET)
     if (discord-rpc_FOUND)
         set(LIBERTY_RECOMP_HAS_DISCORD_RPC TRUE)
@@ -1565,7 +1570,7 @@ endif()
 # NFD (native file dialogs) — desktop only, consoles/Android use embedded assets or folder picker
 if (NOT (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ps4"   OR CMAKE_SYSTEM_NAME STREQUAL "PS4" OR
          LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "switch" OR CMAKE_SYSTEM_NAME STREQUAL "Switch" OR
-         ANDROID))
+         ANDROID OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ios" OR CMAKE_SYSTEM_NAME STREQUAL "iOS"))
     target_link_libraries(LibertyRecomp PRIVATE nfd::nfd)
 else()
     target_compile_definitions(LibertyRecomp PRIVATE LIBERTY_RECOMP_NO_NFD)
@@ -1609,6 +1614,8 @@ if (APPLE)
     # iOS-specific frameworks for haptics + adaptive controller features
     if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
         target_link_libraries(LibertyRecomp PRIVATE
+            "-framework AVFoundation"
+            "-framework UIKit"
             "-framework CoreHaptics"
             "-framework GameController"
         )
@@ -1722,7 +1729,7 @@ if(USE_REXGLUE_RUNTIME)
 endif()
 
 # Link abseil libraries for GameNetworkingSockets (protobuf dependency)
-if (APPLE)
+if (APPLE AND LIBERTY_RECOMP_HAS_GNS)
     find_library(ABSL_LOG_INTERNAL_CHECK_OP absl_log_internal_check_op HINTS /opt/homebrew/lib)
     find_library(ABSL_LOG_INTERNAL_MESSAGE absl_log_internal_message HINTS /opt/homebrew/lib)
     find_library(ABSL_LOG_INTERNAL_NULLGUARD absl_log_internal_nullguard HINTS /opt/homebrew/lib)
