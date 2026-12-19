@@ -97,7 +97,16 @@ if(NOT CMAKE_CXX_COMPILER_ID MATCHES "^(Apple)?Clang$")
 endif()
 
 if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS "18.0")
-    message(FATAL_ERROR "ReXGlue requires Clang 18 or newer (found ${CMAKE_CXX_COMPILER_VERSION})")
+    # Xcode 26.3 ships AppleClang 17.0.0. Keep the stricter Clang 18 floor
+    # for other targets, but permit the current Apple iOS toolchain so the
+    # iOS target can be compiled and validated by CI.
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS"
+       AND CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang"
+       AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL "17.0")
+        message(STATUS "iOS: allowing AppleClang ${CMAKE_CXX_COMPILER_VERSION} from the selected Xcode toolchain")
+    else()
+        message(FATAL_ERROR "ReXGlue requires Clang 18 or newer (found ${CMAKE_CXX_COMPILER_VERSION})")
+    endif()
 endif()
 
 # Enforce x64 architecture
