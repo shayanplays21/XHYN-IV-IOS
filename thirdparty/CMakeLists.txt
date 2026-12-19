@@ -80,6 +80,17 @@ add_subdirectory("${LIBERTY_RECOMP_THIRDPARTY_ROOT}/o1heap")
 # Volk (plume dep) requires dlfcn.h which newlib doesn't provide.
 if (NOT LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "switch")
     add_subdirectory("${LIBERTY_RECOMP_THIRDPARTY_ROOT}/plume")
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        # Plume's checked-in Apple helper is macOS-only (AppKit/IOKit). Replace
+        # it with the UIKit implementation while keeping the Metal backend.
+        get_target_property(_plume_sources plume SOURCES)
+        list(FILTER _plume_sources EXCLUDE REGEX "(^|/)plume_apple\\.mm$")
+        set_property(TARGET plume PROPERTY SOURCES "${_plume_sources}")
+        target_sources(plume PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/plume_ios.mm")
+        set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/plume_ios.mm"
+            PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+        target_link_libraries(plume PRIVATE "-framework UIKit" "-framework QuartzCore")
+    endif()
 endif()
 # ffmpeg-core downloads prebuilt binaries — only available for desktop platforms
 if (NOT (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ps4" OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "switch" OR ANDROID OR LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ios" OR CMAKE_SYSTEM_NAME STREQUAL "iOS"))
