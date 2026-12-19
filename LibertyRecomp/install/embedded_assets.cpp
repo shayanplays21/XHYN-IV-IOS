@@ -109,11 +109,17 @@ static std::filesystem::path ResolveEmbeddedGameRoot()
 #elif defined(__SWITCH__)
     return std::filesystem::path("romfs:/game");
 #elif REX_PLATFORM_IOS
-    // Bundle resources are at <Bundle>/game/
-    extern "C" const char* LIBERTY_IOS_GetBundlePath();
-    const char* bp = LIBERTY_IOS_GetBundlePath();
-    if (bp)
-        return std::filesystem::path(bp) / "game";
+    // User supplies the game files through the iOS Files app:
+    // On My iPad/iPhone -> LibertyRecomp -> Documents -> game.
+    extern "C" const char* LIBERTY_IOS_GetDocumentsPath();
+    const char* dp = LIBERTY_IOS_GetDocumentsPath();
+    if (dp)
+    {
+        const auto root = std::filesystem::path(dp) / "game";
+        std::error_code ec;
+        std::filesystem::create_directories(root, ec);
+        return root;
+    }
     return std::filesystem::path("game");
 #elif defined(__ANDROID__)
     // Precedence (first non-empty wins):
