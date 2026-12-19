@@ -24,13 +24,19 @@ string(REGEX MATCH "[0-9]+" MVK_VERSION_PATCH "${MVK_VERSION_PATCH_LINE}")
 set(MVK_VERSION "${MVK_VERSION_MAJOR}.${MVK_VERSION_MINOR}.${MVK_VERSION_PATCH}")
 message(STATUS "MoltenVK version: ${MVK_VERSION}")
 
-# Find required system libraries
-find_library(APPKIT_LIBRARY AppKit REQUIRED)
+# Find system frameworks. AppKit and IOKit are macOS-only; iOS uses UIKit.
 find_library(FOUNDATION_LIBRARY Foundation REQUIRED)
-find_library(IOKIT_LIBRARY IOKit REQUIRED)
 find_library(IOSURFACE_LIBRARY IOSurface REQUIRED)
 find_library(METAL_LIBRARY Metal REQUIRED)
 find_library(QUARTZCORE_LIBRARY QuartzCore REQUIRED)
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    find_library(UIKIT_LIBRARY UIKit REQUIRED)
+    set(MVK_PLATFORM_FRAMEWORKS ${UIKIT_LIBRARY})
+else()
+    find_library(APPKIT_LIBRARY AppKit REQUIRED)
+    find_library(IOKIT_LIBRARY IOKit REQUIRED)
+    set(MVK_PLATFORM_FRAMEWORKS ${APPKIT_LIBRARY} ${IOKIT_LIBRARY})
+endif()
 
 # SPIRV-Cross
 option(SPIRV_CROSS_CLI "" OFF)
@@ -105,7 +111,7 @@ if(IS_DIRECTORY "${_mvk_llvm_cxx}")
     target_link_options(MoltenVK PRIVATE "-L${_mvk_llvm_cxx}" "-Wl,-rpath,${_mvk_llvm_cxx}" -lc++)
 endif()
 target_link_libraries(MoltenVK PRIVATE
-    ${APPKIT_LIBRARY} ${FOUNDATION_LIBRARY} ${IOKIT_LIBRARY} ${IOSURFACE_LIBRARY} ${METAL_LIBRARY} ${QUARTZCORE_LIBRARY}
+    ${MVK_PLATFORM_FRAMEWORKS} ${FOUNDATION_LIBRARY} ${IOSURFACE_LIBRARY} ${METAL_LIBRARY} ${QUARTZCORE_LIBRARY}
     spirv-cross-msl MoltenVKCommon MoltenVKShaderConverter cereal::cereal)
 target_compile_definitions(MoltenVK PRIVATE MVK_FRAMEWORK_VERSION=${MVK_VERSION} MVK_USE_CEREAL=1)
 
