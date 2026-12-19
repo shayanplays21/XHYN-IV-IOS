@@ -89,19 +89,27 @@ if(DEFINED ENV{GAME_PATH})
     message(STATUS "GAME_PATH env var set — using: ${LIBERTY_RECOMP_EMBEDDED_GAME_PATH}")
 endif()
 
-# Android-only opt-in: game files are delivered at runtime via
-# LibertySDLActivity's folder-picker flow (see docs/ANDROID_BUILDING.md),
-# so the CMake-time payload check is a blocker rather than a safety net.
-# Defaults ON for Android (inherited from `android-*` CMake presets), OFF
-# for every other embedded target (PS4 / Switch / iOS).
+# Runtime asset modes skip build-time game payload validation. Android already
+# has a folder picker; iOS uses the app's visible Documents/game directory.
 option(LIBERTY_RECOMP_ANDROID_RUNTIME_ASSETS
-    "Android: expect the game payload to be supplied at runtime (skip CMake-time validation)"
+    "Android: expect the game payload to be supplied at runtime"
     OFF)
+option(LIBERTY_RECOMP_IOS_RUNTIME_ASSETS
+    "iOS: load user-supplied game files from Documents/game"
+    ON)
+
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    # Expose the app Documents directory in Apple's Files app so users can copy
+    # their own game folder into LibertyRecomp/Documents/game.
+    set(CMAKE_XCODE_ATTRIBUTE_UIFileSharingEnabled YES)
+    set(CMAKE_XCODE_ATTRIBUTE_LSSupportsOpeningDocumentsInPlace YES)
+endif()
 
 if(NOT LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "desktop")
     message(STATUS "Embedded game path: ${LIBERTY_RECOMP_EMBEDDED_GAME_PATH}")
 
-    if(LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "android" AND LIBERTY_RECOMP_ANDROID_RUNTIME_ASSETS)
+    if((LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "android" AND LIBERTY_RECOMP_ANDROID_RUNTIME_ASSETS)
+       OR (LIBERTY_RECOMP_TARGET_PLATFORM STREQUAL "ios" AND LIBERTY_RECOMP_IOS_RUNTIME_ASSETS))
         message(STATUS
             "Android: LIBERTY_RECOMP_ANDROID_RUNTIME_ASSETS=ON — skipping build-time\n"
             "         game-file validation. The Activity's folder-picker flow is\n"
