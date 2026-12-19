@@ -36,7 +36,7 @@ jobs:
 
       - name: Install build tools
         run: |
-          brew install cmake ninja pkg-config freetype
+          brew install cmake ninja pkg-config
 
       - name: Prepare pinned dependencies
         run: python3 tools/setup_repo.py
@@ -45,8 +45,6 @@ jobs:
         run: |
           cmake --preset ios-release \
             -DLIBERTY_RECOMP_IOS_RUNTIME_ASSETS=ON \
-            -DFREETYPE_ROOT="$(brew --prefix freetype)" \
-            -DCMAKE_PREFIX_PATH="$(brew --prefix freetype)" \
             -DLIBERTY_IOS_BUNDLE_IDENTIFIER=org.shayanplays21.libertyrecomp \
             -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO
 
