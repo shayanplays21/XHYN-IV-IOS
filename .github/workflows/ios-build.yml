@@ -1,0 +1,72 @@
+name: iOS app build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "CMakeLists.txt"
+      - "LibertyRecomp/**"
+      - "glue/**"
+      - "toolchains/ios.cmake"
+      - ".github/workflows/ios-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build tools
+        run: |
+          brew install cmake ninja pkg-config
+
+      - name: Prepare pinned dependencies
+        run: python3 tools/setup_repo.py
+
+      - name: Configure iOS runtime-files build
+        run: |
+          cmake --preset ios-release \
+            -DLIBERTY_RECOMP_IOS_RUNTIME_ASSETS=ON \
+            -DLIBERTY_IOS_BUNDLE_IDENTIFIER=org.shayanplays21.libertyrecomp \
+            -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO
+
+      - name: Build iOS app
+        run: cmake --build --preset ios-release --config Release --parallel 3
+
+      - name: Package unsigned app
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_PATH="$(find out/build/ios-release -type d -name '*.app' -print -quit)"
+          if [[ -z "$APP_PATH" ]]; then
+            echo "No .app bundle was produced by the iOS build."
+            find out/build/ios-release -maxdepth 5 -type d | head -200
+            exit 1
+          fi
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" LibertyRecomp-iOS-unsigned.zip
+
+      - name: Upload unsigned iOS app
+        uses: actions/upload-artifact@v4
+        with:
+          name: LibertyRecomp-iOS-unsigned
+          path: LibertyRecomp-iOS-unsigned.zip
+          if-no-files-found: error
+          retention-days: 14
